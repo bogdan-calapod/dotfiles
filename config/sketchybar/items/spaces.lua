@@ -42,6 +42,7 @@ end
 
 local workspaces = get_workspaces()
 local current_workspace = get_current_workspace()
+local spaces_display = get_spaces_display_filter()
 local function split(str, sep)
 	local result = {}
 	local regex = ("([^%s]+)"):format(sep)
@@ -85,6 +86,7 @@ end
 for i, workspace in ipairs(workspaces) do
 	local selected = workspace == current_workspace
 	local space = sbar.add("item", "item." .. i, {
+		display = spaces_display,
 		icon = {
 			font = {
 				family = settings.font.numbers,
@@ -148,6 +150,7 @@ for i, workspace in ipairs(workspaces) do
 
 	-- Padding space between each item
 	sbar.add("item", "item." .. i .. "padding", {
+		display = spaces_display,
 		script = "",
 		width = settings.items.gap,
 	})
@@ -227,6 +230,7 @@ local space_window_observer = sbar.add("item", {
 
 -- Handles the small icon indicator for spaces / menus changes
 local spaces_indicator = sbar.add("item", {
+	display = spaces_display,
 	padding_left = 0,
 	padding_right = 0,
 	icon = {

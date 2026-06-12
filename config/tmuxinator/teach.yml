@@ -1,10 +1,12 @@
-name: 🧠 Teaching App
+name: 🎓 AppGram
 root: ~/repos/misc/tests-app/
 
 windows:
   - 📝 Editor:
+      layout: main-vertical
       panes:
-        - nvim
-  - 🚚 Server:
-      panes:
-        - npm run start
+        - editor: nvim
+        - ls
+        - opencode
+        - gh dash --config .gh-dash.yml
+      focused_pane: editor

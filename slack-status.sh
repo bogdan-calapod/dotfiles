@@ -1,4 +1,4 @@
-#!/bin/bash 
+#!/bin/bash
 
 PRESET_EMOJI_call=":headphones:"
 PRESET_TEXT_call="In a call"
@@ -6,20 +6,11 @@ PRESET_TEXT_call="In a call"
 PRESET_EMOJI_misc=":computer:"
 PRESET_TEXT_misc="Working"
 
-PRESET_EMOJI_feature=":sparkles:"
-PRESET_TEXT_feature="Working on a new feature"
-
-PRESET_EMOJI_bugfix=":bug:"
-PRESET_TEXT_bugfix="Bugfixing"
-
 PRESET_EMOJI_design=":art:"
 PRESET_TEXT_design="Messing around in Figma"
 
 PRESET_EMOJI_discord=":discord:"
 PRESET_TEXT_discord="Discord & Working"
-
-PRESET_EMOJI_investigation=":mag:"
-PRESET_TEXT_investigation="Investigating"
 
 PRESET_EMOJI_brb=":brb:"
 PRESET_TEXT_brb="A bit out, be right back"
@@ -69,6 +60,11 @@ function set-slack-clear() {
   update-slack-status "" ""
 }
 
+# Helper function to set slack status as Working
+function set-slack-working() {
+  update-slack-status "$PRESET_EMOJI_misc" "$PRESET_TEXT_misc"
+}
+
 # Helper function to set slack status as BRB
 function set-slack-brb() {
   update-slack-status "$PRESET_EMOJI_brb" "$PRESET_TEXT_brb"
@@ -87,12 +83,12 @@ function set-slack-discord() {
 function sync-timew() {
   echo "🏠 Syncing timew repo..."
   CWD=$(pwd)
-  cd ~/.timewarrior/
+  cd ~/.timewarrior/ || exit
   git add .
   git commit -m 'task(auto): Sync time'
   git pull
   git push
-  cd $CWD
+  cd "$CWD" || exit
 }
 
 function stop-tracking() {
@@ -130,4 +126,3 @@ function start-design() {
   timew start "$1" "🎨 Design"
   update-slack-status "$PRESET_EMOJI_design" "$PRESET_TEXT_design"
 }
-

@@ -38,3 +38,6 @@ palette = 15=#c0caf5
 
 # Cursor shaders
 custom-shader = ./cursor-smear.glsl
+
+# Make shift+enter work
+keybind = shift+enter=text:\x1b\r

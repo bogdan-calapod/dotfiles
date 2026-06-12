@@ -53,6 +53,11 @@ return {
 		connected = "󰌆",
 		disconnected = "󰌊",
 	},
+	asryx = {
+		recording = "󰍬",
+		transcribing = "󱦒",
+		default = "󰍬",
+	},
 	weather = {
 		sunny = "󰖙",
 		night = "󰖔",

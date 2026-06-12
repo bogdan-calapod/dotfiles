@@ -37,7 +37,8 @@ if [ $? -ne 0 ]; then
 	source /tmp/ssh-agent >/dev/null 2>&1
 	ssh-add 2>/dev/null
 fi
-source $PATH_TO_CODA_REPOS/devops-tools/coda-rc/.coda-rc
+# source $PATH_TO_CODA_REPOS/devops-tools/coda-rc/.coda-rc
+source "$HOME/repos/misc/dotfiles/slack-status.sh"
 
 # Node version management is handled by mise (see ~/.zshrc).
 
@@ -70,6 +71,34 @@ setopt interactive_comments   # allow `# comments` in interactive shell
 setopt long_list_jobs         # verbose `jobs` output
 setopt no_beep
 setopt no_flow_control        # free up Ctrl-S / Ctrl-Q
+
+# Key bindings — emacs mode (Ctrl-A, Ctrl-E, Ctrl-W, Ctrl-K, Ctrl-U, Ctrl-Y, ...).
+# Forced because $EDITOR=nvim would otherwise make zsh pick vi mode.
+bindkey -e
+
+# Edit the current command line in $EDITOR (Ctrl-X Ctrl-E)
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey '^X^E' edit-command-line
+
+# Home / End / Delete / Insert
+bindkey '^[[H'  beginning-of-line     # Home
+bindkey '^[[F'  end-of-line           # End
+bindkey '^[[1~' beginning-of-line     # Home (alt seq)
+bindkey '^[[4~' end-of-line           # End  (alt seq)
+bindkey '^[[3~' delete-char           # Delete
+bindkey '^[[2~' overwrite-mode        # Insert
+
+# Word movement
+bindkey '^[[1;5C' forward-word        # Ctrl+Right
+bindkey '^[[1;5D' backward-word       # Ctrl+Left
+bindkey '^[[1;3C' forward-word        # Alt+Right
+bindkey '^[[1;3D' backward-word       # Alt+Left
+bindkey '^[^?'    backward-kill-word  # Alt+Backspace
+
+# History substring search with Up/Down (matches typed prefix)
+bindkey '^[[A' up-line-or-search
+bindkey '^[[B' down-line-or-search
 
 # Plugins (sourced from ~/.config/zsh/plugins, which symlinks here)
 ZSH_PLUGINS="$HOME/.config/zsh/plugins"
