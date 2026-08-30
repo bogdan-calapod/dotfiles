@@ -23,7 +23,7 @@ local weather = sbar.add("item", "widgets.weather", {
 		padding_left = 8,
 		padding_right = 4,
 		font = {
-			family = settings.nerd_font,
+			family = settings.sf_font,
 			size = 14.0,
 		},
 	},
@@ -32,7 +32,7 @@ local weather = sbar.add("item", "widgets.weather", {
 		padding_right = 4,
 		font = {
 			family = settings.calendarfont,
-			size = 12.0,
+			size = 14.0,
 		},
 	},
 	update_freq = 1800, -- 30 min

@@ -76,62 +76,85 @@ function get_visible_workspace_on_monitor(monitor)
     return parse_string_to_table(result)[1]
 end
 
--- Returns a comma-separated display index string of monitors to show the spaces
--- widget on. Excludes:
---   * monitor named "VG27WQ"
---   * any monitor whose macOS rotation is 90 or 270 (vertical)
--- Falls back to "active" if everything is excluded so we don't accidentally
--- hide the widget on every display.
-function get_spaces_display_filter()
-	-- Map of monitor name -> true if it should be excluded
-	local excluded_names = {}
+-- Reads display geometry from sketchybar itself.
+--
+-- This is deliberately not derived from `displayplacer`, `system_profiler` or
+-- monitor arrangement: sketchybar's `display=` property indexes into SkyLight's
+-- managed display list (see `display_arrangement` in sketchybar's display.c),
+-- which is *not* ordered by arrangement origin. Asking sketchybar directly is
+-- the only way to get indices that are correct by construction.
+--
+-- `frame` is CGDisplayBounds, i.e. points rather than native pixels, so the
+-- dimensions here are the scaled/logical resolution. That is the right unit:
+-- the bar is laid out in points, so a HiDPI panel that "looks like" 1512x982
+-- has 1512 points of room for items regardless of its physical pixel count.
+--
+-- Rotation needs no special handling either, since a rotated display reports
+-- already-swapped bounds (a 2560x1440 panel at 90 degrees reads as 1440x2560).
+function read_displays()
+	local displays = sbar.query("displays")
+	if type(displays) ~= "table" then
+		return {}
+	end
+	return displays
+end
 
-	local sp = io.popen("system_profiler SPDisplaysDataType 2>/dev/null")
-	if sp then
-		local out = sp:read("*a") or ""
-		sp:close()
+-- Sorts display indices into the three ways the spaces widget can be rendered.
+-- The checks are ordered so the classes stay mutually exclusive: portrait wins
+-- over the low-resolution rule.
+function classify_displays(displays)
+	local classes = { full = {}, compact = {}, hidden = {} }
 
-		-- Walk the displays in order. Each display block starts at an indented
-		-- "<name>:" header and properties are deeper-indented lines underneath.
-		local current_name = nil
-		for line in out:gmatch("[^\n]+") do
-			local maybe_name = line:match("^%s%s%s%s%s%s%s%s([^%s].-):%s*$")
-			if maybe_name then
-				current_name = maybe_name
-			elseif current_name then
-				if line:match("Rotation:%s*90") or line:match("Rotation:%s*270") then
-					excluded_names[current_name] = true
-				end
+	for _, d in ipairs(displays or {}) do
+		local id = d["arrangement-id"]
+		local frame = d.frame
+
+		if id and frame and frame.w and frame.h then
+			local class
+			if frame.w < frame.h then
+				class = "hidden" -- portrait / rotated: no spaces widget at all
+			elseif frame.h <= 1080 then
+				class = "compact" -- low-res: just the focused workspace number
+			else
+				class = "full"
 			end
+			-- %d, not tostring(): the JSON decoder hands back a float, which
+			-- would otherwise stringify as "1.0" and never match a display.
+			table.insert(classes[class], string.format("%d", id))
 		end
 	end
 
-	-- Always exclude VG27WQ explicitly (covers the case where it isn't rotated).
-	excluded_names["VG27WQ"] = true
+	for _, indices in pairs(classes) do
+		table.sort(indices, function(a, b)
+			return tonumber(a) < tonumber(b)
+		end)
+	end
 
-	-- Aerospace's index ordering tracks macOS's CGDirectDisplayID ordering, so
-	-- we can reuse those indices for sketchybar's `display=` property.
-	local monitors_file = io.popen("aerospace list-monitors")
-	if not monitors_file then return "active" end
-	local monitors_output = monitors_file:read("*a") or ""
-	monitors_file:close()
+	return classes
+end
+
+-- Returns a comma-separated display index string of monitors that show any form
+-- of the spaces widget (full or compact). Portrait displays are excluded.
+-- Falls back to "active" if the query yields nothing, so we never end up
+-- hiding the widget on every display.
+function get_spaces_display_filter(classes)
+	classes = classes or classify_displays(read_displays())
 
 	local allowed = {}
-	for line in monitors_output:gmatch("[^\n]+") do
-		local idx, name = line:match("^%s*(%d+)%s*|%s*(.-)%s*$")
-		if idx and name then
-			-- Aerospace calls the built-in panel "Built-in Display" while
-			-- system_profiler calls it "Color LCD"; neither matches the
-			-- VG27WQ filter so this is safe.
-			if not excluded_names[name] then
-				table.insert(allowed, idx)
-			end
-		end
+	for _, idx in ipairs(classes.full) do
+		table.insert(allowed, idx)
+	end
+	for _, idx in ipairs(classes.compact) do
+		table.insert(allowed, idx)
 	end
 
 	if #allowed == 0 then
 		return "active"
 	end
+
+	table.sort(allowed, function(a, b)
+		return tonumber(a) < tonumber(b)
+	end)
 	return table.concat(allowed, ",")
 end
 
@@ -149,3 +172,4 @@ function is_workspace_selected(workspace)
 
     return false
 end
+

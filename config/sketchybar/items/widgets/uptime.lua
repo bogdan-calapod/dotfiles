@@ -3,17 +3,18 @@ local colors = require("colors")
 local settings = require("settings")
 
 local uptime = sbar.add("item", "widgets.uptime", {
-	position = "right",
+	position = "left",
 	icon = {
 		font = {
-			style = settings.font.style_map["Regular"],
-			size = 16.0,
+			family = settings.sf_font,
+			style = "Regular",
+			size = 14.0,
 		},
 	},
 	label = {
 		font = {
 			family = settings.font.numbers,
-			size = 12.0,
+			size = 14.0,
 		},
 	},
 	update_freq = 60,
@@ -53,7 +54,7 @@ uptime:subscribe({ "routine", "forced", "system_woke" }, function()
 			
 			uptime:set({
 				icon = {
-					string = icons.uptime or "󰅐",
+					string = icons.uptime,
 					color = color,
 				},
 				label = {
@@ -76,6 +77,6 @@ sbar.add("bracket", "widgets.uptime.bracket", { uptime.name }, {
 
 -- Add padding after uptime widget
 sbar.add("item", "widgets.uptime.padding", {
-	position = "right",
+	position = "left",
 	width = settings.group_paddings,
 })

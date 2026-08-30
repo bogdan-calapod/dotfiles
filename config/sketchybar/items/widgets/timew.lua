@@ -2,6 +2,10 @@ local icons = require("icons")
 local colors = require("colors")
 local settings = require("settings")
 
+-- Note: the custom "timew_change" event is registered in openrouter.lua (loaded
+-- earlier), so subscribers exist before this widget triggers it. We only trigger
+-- it here; we do not re-add it (re-adding can drop existing subscribers).
+
 -- Create a timew widget that updates every 10 seconds using native update_freq
 local timew = sbar.add("item", "widgets.timew", {
 	position = "right",
@@ -21,7 +25,7 @@ local timew = sbar.add("item", "widgets.timew", {
 		font = {
 			family = settings.font.text,
 			style = settings.font.style_map["Bold"],
-			size = 12.0,
+			size = 14.0,
 		},
 		color = colors.blue,
 		padding_left = 8,
@@ -32,7 +36,7 @@ local timew = sbar.add("item", "widgets.timew", {
 		font = {
 			family = settings.font.text,
 			style = settings.font.style_map["Regular"],
-			size = 12.0,
+			size = 14.0,
 		},
 		color = colors.white,
 		padding_right = 8,
@@ -44,7 +48,10 @@ local timew = sbar.add("item", "widgets.timew", {
 local function update_timew()
 	sbar.exec("~/repos/misc/dotfiles/tools/timew-parser.sh", function(result)
 		local output = result:gsub("%s+", " "):gsub("^%s*(.-)%s*$", "%1") -- trim whitespace
-		
+
+		-- Publish the current tracking text so dependent widgets can react.
+		sbar.trigger("timew_change", { text = output })
+
 		if output == "🕑" then
 			-- No active time tracking
 			timew:set({

@@ -1,18 +1,17 @@
 local settings = require("settings")
 local colors = require("colors")
+local icons = require("icons")
 
--- Padding item required because of bracket
-sbar.add("item", {
-	position = "right",
-	-- width = settings.group_paddings,
-})
-
-local cal = sbar.add("item", {
+local cal = sbar.add("item", "calendar", {
 	icon = {
+		string = icons.calendar,
 		color = colors.white,
-		padding_left = 8,
+		padding_left = 0,
+		padding_right = 4,
+		-- Sized to roughly match the media album-art view (~25px).
 		font = {
-			size = 18.0,
+			family = settings.sf_font,
+			size = 22.0,
 		},
 	},
 	label = {
@@ -24,9 +23,9 @@ local cal = sbar.add("item", {
 			size = 12.0,
 		},
 	},
-	position = "right",
+	position = "e",
 	update_freq = 30,
-	padding_left = 1,
+	padding_left = 0,
 	padding_right = 1,
 	background = {
 		color = colors.transparent,
@@ -46,7 +45,7 @@ local cal = sbar.add("item", {
 
 -- Padding item required because of bracket
 sbar.add("item", {
-	position = "right",
+	position = "e",
 	width = settings.group_paddings,
 })
 
@@ -66,7 +65,7 @@ cal:subscribe({ "forced", "routine", "system_woke" }, function()
 		end
 
 		cal:set({
-			icon = "",
+			icon = icons.calendar,
 			label = label_text,
 		})
 	end)

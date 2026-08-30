@@ -27,7 +27,8 @@ local volume_icon = sbar.add("item", "widgets.volume2", {
 		align = "left",
 		color = colors.white,
 		font = {
-			style = settings.font.style_map["Regular"],
+			family = settings.sf_font,
+			style = "Regular",
 			size = 14.0,
 		},
 	},

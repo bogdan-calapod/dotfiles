@@ -104,6 +104,8 @@ return {
 
 	icons = "FiraCode Nerd Font Mono:Regular:16.0",
 	nerd_font = "FiraCode Nerd Font Mono",
+	app_font = "sketchybar-app-font", -- per-app brand glyphs (:name: ligatures)
+	sf_font = "SF Pro", -- Apple SF Symbols (requires: brew install --cask sf-symbols)
 	calendarfont = "Helvetica:Regular:10.0",
 
 	font = {

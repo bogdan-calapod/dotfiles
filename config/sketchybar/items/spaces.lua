@@ -1,48 +1,41 @@
 local colors = require("colors")
 local icons = require("icons")
 local settings = require("settings")
-local app_icons = require("helpers.app_icons")
+local app_icon_map = require("helpers.app_icon_map")
 
 local spaces = {}
 
--- Unicode circled capital letters start at U+24B6 (Ⓐ = A)
--- Unicode circled numbers: ① = U+2460 (1-9), ⓪ = U+24EA (0)
-local function get_circled_char(char)
-	local upper = char:upper()
-	local byte = string.byte(upper)
-	
-	-- Handle A-Z
-	if byte >= string.byte("A") and byte <= string.byte("Z") then
-		return utf8.char(0x24B6 + (byte - string.byte("A")))
-	end
-	
-	-- Handle 0-9
-	if byte >= string.byte("0") and byte <= string.byte("9") then
-		if char == "0" then
-			return utf8.char(0x24EA) -- ⓪
-		else
-			return utf8.char(0x2460 + (byte - string.byte("1"))) -- ①-⑨
-		end
-	end
-	
-	-- Fallback: return a generic app icon
-	return "●"
-end
-
--- Helper function to get icon for an app, falling back to first letter if not defined
+-- Resolve an app name to a sketchybar-app-font ligature (":name:") which the
+-- app font renders as the app's brand glyph. Unknown apps -> ":default:".
 local function get_app_icon(app_name)
-	local lookup = app_icons[app_name]
-	if lookup ~= nil then
-		return lookup
-	end
-	-- Return circled first letter of app name as fallback (e.g., Ⓢ for Slack)
-	local first_char = app_name:sub(1, 1)
-	return get_circled_char(first_char)
+	return app_icon_map.get(app_name)
 end
 
 local workspaces = get_workspaces()
 local current_workspace = get_current_workspace()
-local spaces_display = get_spaces_display_filter()
+
+-- Currently focused workspace index, kept up to date so empty-space hiding can
+-- always keep the focused space visible.
+local focused_index = tonumber(current_workspace)
+
+-- Tracks whether each workspace currently has any windows, so visibility can be
+-- recomputed when focus changes without re-querying aerospace.
+local space_has_windows = {}
+
+-- Show/hide a workspace based on whether it has windows, always keeping the
+-- focused workspace visible. This only toggles `drawing`; it deliberately does
+-- NOT touch `display`, so the portrait/compact/hot-plug routing in
+-- apply_display_layout() stays authoritative.
+local function apply_space_visibility(i)
+	local visible = space_has_windows[i] or (focused_index == i)
+	sbar.set("item." .. i, { drawing = visible })
+	sbar.set("item." .. i .. "padding", { drawing = visible })
+end
+
+-- Initial display classification, so items are created with the right `display`
+-- straight away instead of being moved on the first refresh.
+local display_classes = classify_displays(read_displays())
+local spaces_display = get_spaces_display_filter(display_classes)
 local function split(str, sep)
 	local result = {}
 	local regex = ("([^%s]+)"):format(sep)
@@ -52,35 +45,82 @@ local function split(str, sep)
 	return result
 end
 
--- Helper function to update icons for a single workspace
-local function update_workspace_icons(workspace_index)
-	sbar.exec("aerospace list-windows --workspace " .. workspace_index .. " --format '%{app-name}' --json ", function(apps)
-		local icon_line = ""
-		local no_app = true
-		for _, app in ipairs(apps) do
-			no_app = false
-			local app_name = app["app-name"]
-			local icon = get_app_icon(app_name)
-			icon_line = icon_line .. " " .. icon
+-- Trim helper
+local function trim(s)
+	return (s:gsub("^%s*(.-)%s*$", "%1"))
+end
+
+-- Refresh every workspace's app-icon strip using a SINGLE aerospace call.
+--
+-- Previously each refresh spawned one `aerospace list-windows --workspace N`
+-- subprocess per workspace (10x) on every front_app_switched event, which was
+-- the main source of lag. Here we make one `--all` call and partition the
+-- results by workspace in Lua.
+local refresh_in_flight = false
+local refresh_again = false
+
+local function refresh_all_spaces()
+	-- Coalesce: if a refresh is already running, mark that we need another pass
+	-- when it finishes, instead of launching a second overlapping query.
+	if refresh_in_flight then
+		refresh_again = true
+		return
+	end
+	refresh_in_flight = true
+
+	sbar.exec("aerospace list-windows --all --format '%{workspace}|%{app-name}'", function(result)
+		result = result or ""
+
+		-- Build per-workspace icon strips.
+		local strips = {}
+		for line in result:gmatch("[^\r\n]+") do
+			local ws, app = line:match("^%s*(%d+)%s*|(.*)$")
+			if ws then
+				ws = tonumber(ws)
+				app = trim(app)
+				if app ~= "" then
+					strips[ws] = (strips[ws] or "") .. "  " .. get_app_icon(app)
+				end
+			end
 		end
 
-		if no_app then
-			icon_line = " "
+		for i, _ in ipairs(workspaces) do
+			local strip = strips[i]
+			local has_windows = strip ~= nil
+			space_has_windows[i] = has_windows
+			apply_space_visibility(i)
+
+			if spaces[i] then
+				spaces[i]:set({ label = has_windows and strip or " " })
+			end
 		end
 
-		sbar.animate("tanh", 10, function()
-			spaces[workspace_index]:set({
-				label = icon_line,
-			})
-		end)
+		refresh_in_flight = false
+		if refresh_again then
+			refresh_again = false
+			refresh_all_spaces()
+		end
 	end)
 end
 
--- Update all workspace icons
+-- Debounced entry point. Rapid events (e.g. a burst of front_app_switched during
+-- a workspace switch) collapse into a single refresh ~DEBOUNCE_MS later.
+local DEBOUNCE_MS = 120
+local debounce_token = 0
+local function schedule_refresh()
+	debounce_token = debounce_token + 1
+	local my_token = debounce_token
+	sbar.delay(DEBOUNCE_MS / 1000, function()
+		-- Only the most recent scheduled call runs; earlier ones are superseded.
+		if my_token == debounce_token then
+			refresh_all_spaces()
+		end
+	end)
+end
+
+-- Update all workspace icons (single call, debounced).
 local function update_all_workspace_icons()
-	for i, _ in ipairs(workspaces) do
-		update_workspace_icons(i)
-	end
+	schedule_refresh()
 end
 
 for i, workspace in ipairs(workspaces) do
@@ -104,7 +144,10 @@ for i, workspace in ipairs(workspaces) do
 			padding_right = 15,
 			color = settings.items.default_color(i),
 			highlight_color = settings.items.highlight_color(i),
-			font = { family = settings.nerd_font, size = 14.0 },
+			-- App brand glyphs come from the sketchybar-app-font (:name: ligatures).
+			-- This font only ships a "Regular" style, so set it explicitly;
+			-- inheriting the default label style (Medium) breaks the ligatures.
+			font = { family = settings.app_font, style = "Regular", size = 14.0 },
 			y_offset = 0,
 			highlight = selected,
 		},
@@ -126,27 +169,8 @@ for i, workspace in ipairs(workspaces) do
 
 	spaces[i] = space
 
-	-- Define the icons for open apps on each space initially
-	sbar.exec("aerospace list-windows --workspace " .. i .. " --format '%{app-name}' --json ", function(apps)
-		local icon_line = ""
-		local no_app = true
-		for i, app in ipairs(apps) do
-			no_app = false
-			local app_name = app["app-name"]
-			local icon = get_app_icon(app_name)
-			icon_line = icon_line .. "  " .. icon
-		end
-
-		if no_app then
-			icon_line = " "
-		end
-
-		sbar.animate("tanh", 10, function()
-			space:set({
-				label = icon_line,
-			})
-		end)
-	end)
+	-- Initial icons are populated by a single batched refresh_all_spaces() call
+	-- after the loop (see below), instead of one aerospace call per workspace.
 
 	-- Padding space between each item
 	sbar.add("item", "item." .. i .. "padding", {
@@ -187,12 +211,15 @@ for i, workspace in ipairs(workspaces) do
 			},
 		})
 
-		-- Update window icons for focused and previous workspaces
-		if focused_ws == i then
-			update_workspace_icons(i)
+		-- Keep the focused index current so empty-space hiding always keeps the
+		-- focused workspace visible, then re-apply visibility for the spaces
+		-- whose focus state just changed. Highlight above is instant; icon
+		-- strips are refreshed once via the debounced observer below.
+		if focused_ws then
+			focused_index = focused_ws
 		end
-		if prev_ws == i and prev_ws ~= focused_ws then
-			update_workspace_icons(i)
+		if focused_ws == i or (prev_ws == i and prev_ws ~= focused_ws) then
+			apply_space_visibility(i)
 		end
 	end)
 
@@ -223,10 +250,19 @@ for i, workspace in ipairs(workspaces) do
 	end)
 end
 
+-- Populate all workspace icons once at startup (single batched call).
+refresh_all_spaces()
+
 local space_window_observer = sbar.add("item", {
 	drawing = false,
 	updates = true,
 })
+
+-- One debounced icon refresh per workspace switch (instead of 10 per-space
+-- handlers each firing their own). Highlight is handled instantly per-space.
+space_window_observer:subscribe("aerospace_workspace_change", function(_)
+	schedule_refresh()
+end)
 
 -- Handles the small icon indicator for spaces / menus changes
 local spaces_indicator = sbar.add("item", {
@@ -310,4 +346,76 @@ end)
 
 spaces_indicator:subscribe("mouse.clicked", function(env)
 	sbar.trigger("swap_menus_and_spaces")
+end)
+
+-- Compact space number (shown on low-resolution monitors only)
+local compact_space = sbar.add("item", "compact_space", {
+	icon = {
+		string = current_workspace,
+		font = { family = settings.font.numbers, size = 12.0 },
+		padding_right = 4,
+		color = colors.red,
+	},
+	label = { drawing = false },
+})
+
+compact_space:subscribe("aerospace_workspace_change", function(env)
+	compact_space:set({ icon = { string = env.FOCUSED_WORKSPACE } })
+end)
+
+-- Routes each widget variant to the monitors it belongs on:
+--   full spaces widget -> landscape monitors taller than 1080px
+--   compact number     -> landscape monitors at or below 1080px
+--   nothing            -> portrait monitors
+--
+-- Always sets `drawing` alongside `display` so this is fully idempotent. That
+-- matters on hot-plug: hiding an item has to be reversible when the monitor
+-- that justified hiding it comes back.
+local function apply_display_layout(classes)
+	local function target(indices)
+		if #indices > 0 then
+			return table.concat(indices, ","), true
+		end
+		-- Keep a valid display index and rely on `drawing` to hide the item.
+		return "1", false
+	end
+
+	local full_display, full_drawing = target(classes.full)
+	local compact_display, compact_drawing = target(classes.compact)
+
+	for i, _ in ipairs(workspaces) do
+		-- Set the display routing first. When the full widget is shown, defer the
+		-- per-space `drawing` to apply_space_visibility so empty spaces stay
+		-- hidden; when routing hides the widget, force everything off.
+		spaces[i]:set({ display = full_display })
+		sbar.set("item." .. i .. "padding", { display = full_display })
+		if full_drawing then
+			apply_space_visibility(i)
+		else
+			spaces[i]:set({ drawing = false })
+			sbar.set("item." .. i .. "padding", { drawing = false })
+		end
+	end
+
+	spaces_indicator:set({ display = full_display, drawing = full_drawing })
+	compact_space:set({ display = compact_display, drawing = compact_drawing })
+end
+
+apply_display_layout(display_classes)
+
+-- `monitor_change` is fired by ~/.config/aerospace/monitor-watch.sh when the
+-- display topology changes (connect, disconnect, rotate, resolution change).
+-- The built-in `display_change` event is not usable here: it fires when the
+-- *active* display changes, not when displays are added or removed.
+sbar.add("event", "monitor_change")
+
+local monitor_observer = sbar.add("item", {
+	drawing = false,
+	updates = true,
+})
+
+monitor_observer:subscribe({ "monitor_change", "system_woke", "forced" }, function()
+	-- read_displays is a mach round-trip to sketchybar, not a subprocess, so
+	-- it's cheap enough to run inline on the event loop.
+	apply_display_layout(classify_displays(read_displays()))
 end)

@@ -3,11 +3,14 @@ local icons = require("icons")
 local settings = require("settings")
 
 local vpn = sbar.add("item", "widgets.vpn", {
-	position = "right",
+	position = "left",
+	drawing = false, -- hidden until a VPN is connected
+	updates = true, -- keep checking while hidden so it can reveal itself
 	icon = {
 		string = icons.vpn.disconnected,
 		color = colors.grey,
 		font = {
+			family = settings.sf_font,
 			style = settings.font.style_map["Regular"],
 			size = 14.0,
 		},
@@ -17,14 +20,14 @@ local vpn = sbar.add("item", "widgets.vpn", {
 		font = {
 			family = settings.font.text,
 			style = settings.font.style_map["Regular"],
-			size = 13.0,
+			size = 14.0,
 		},
 	},
 	update_freq = 120, -- Check VPN status every 2 minutes (VPN state changes rarely)
 })
 
 sbar.add("item", "widgets.vpn.padding", {
-	position = "right",
+	position = "left",
 	width = settings.group_paddings,
 })
 
@@ -42,6 +45,7 @@ local function check_vpn_status()
 			end
 			
 			vpn:set({
+				drawing = true,
 				icon = {
 					string = icons.vpn.connected,
 					color = colors.green,
@@ -52,16 +56,8 @@ local function check_vpn_status()
 				},
 			})
 		else
-			-- No VPN connected
-			vpn:set({
-				icon = {
-					string = icons.vpn.disconnected,
-					color = colors.grey,
-				},
-				label = {
-					string = "",
-				},
-			})
+			-- No VPN connected -> hide the widget entirely
+			vpn:set({ drawing = false })
 		end
 	end)
 end

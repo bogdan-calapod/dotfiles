@@ -24,8 +24,15 @@ end
 
 -- Album art item (rightmost, so it appears first visually)
 local media_artwork = sbar.add("item", "media.artwork", {
-	position = "right",
-	icon = { drawing = false },
+	position = "q",
+	-- Icon is only used as the last-resort dummy glyph when there is neither
+	-- album art nor a resolvable app icon.
+	icon = {
+		drawing = false,
+		string = icons.media.waveform,
+		font = { family = settings.sf_font, size = 16.0 },
+		color = colors.white,
+	},
 	label = { drawing = false },
 	background = {
 		drawing = true,
@@ -42,7 +49,7 @@ local media_artwork = sbar.add("item", "media.artwork", {
 })
 
 local media_artist = sbar.add("item", "media.artist", {
-	position = "right",
+	position = "q",
 	icon = { drawing = false },
 	label = {
 		string = "",
@@ -60,7 +67,7 @@ local media_artist = sbar.add("item", "media.artist", {
 })
 
 local media_title = sbar.add("item", "media.title", {
-	position = "right",
+	position = "q",
 	icon = { drawing = false },
 	label = {
 		string = "",
@@ -79,7 +86,7 @@ local media_title = sbar.add("item", "media.title", {
 
 -- Progress bar disabled to save energy
 -- local media_progress = sbar.add("slider", "media.progress", PROGRESS_BAR_WIDTH, {
--- 	position = "right",
+-- 	position = "q",
 -- 	slider = {
 -- 		width = PROGRESS_BAR_WIDTH,
 -- 		highlight_color = colors.with_alpha(colors.white, 0.6),
@@ -99,14 +106,9 @@ local media_title = sbar.add("item", "media.title", {
 -- })
 
 local media_icon = sbar.add("item", "media.icon", {
-	position = "right",
-	icon = {
-		string = icons.media.play_pause,
-		font = { family = settings.nerd_font, size = 14.0 },
-		color = colors.white,
-		padding_left = 4,
-		padding_right = 4,
-	},
+	position = "q",
+	-- Play/pause glyph removed; this item stays as the popup/click anchor only.
+	icon = { drawing = false },
 	label = { drawing = false },
 	background = {
 		color = colors.with_alpha(colors.black, 0.3),
@@ -128,7 +130,7 @@ sbar.add("item", {
 	position = "popup." .. media_icon.name,
 	icon = {
 		string = icons.media.back,
-		font = { family = settings.nerd_font, size = 16.0 },
+		font = { family = settings.sf_font, size = 16.0 },
 		padding_left = 8,
 		padding_right = 8,
 	},
@@ -140,7 +142,7 @@ sbar.add("item", {
 	position = "popup." .. media_icon.name,
 	icon = {
 		string = icons.media.play_pause,
-		font = { family = settings.nerd_font, size = 18.0 },
+		font = { family = settings.sf_font, size = 18.0 },
 		padding_left = 8,
 		padding_right = 8,
 	},
@@ -152,7 +154,7 @@ sbar.add("item", {
 	position = "popup." .. media_icon.name,
 	icon = {
 		string = icons.media.forward,
-		font = { family = settings.nerd_font, size = 16.0 },
+		font = { family = settings.sf_font, size = 16.0 },
 		padding_left = 8,
 		padding_right = 8,
 	},
@@ -238,15 +240,14 @@ local function update_media()
 			local duration = result.duration or 0
 			local timestamp = result.timestamp
 			local reported_elapsed = result.elapsedTime or 0
+			local bundle = result.bundleIdentifier
 
 			local has_media = title and title ~= ""
 
 			if has_media then
-				local icon = playing and icons.media.play_pause or icons.media.back
-
+				-- Keep the anchor item drawing (for popup/clicks) but no icon glyph.
 				media_icon:set({
 					drawing = true,
-					icon = { string = icon },
 				})
 				media_title:set({
 					drawing = true,
@@ -317,18 +318,37 @@ local function update_media()
 								.. new_artwork_path
 								.. " >/dev/null 2>&1",
 							function()
-								-- Set new image after file is written
+								-- Set new image after file is written (icon hidden)
 								sbar.exec(
-									"sketchybar --set media.artwork drawing=on background.image=" .. new_artwork_path
+									"sketchybar --set media.artwork drawing=on icon.drawing=off background.image.drawing=on background.image="
+										.. new_artwork_path
 								)
 							end
 						)
 					else
-						media_artwork:set({ drawing = true })
+						media_artwork:set({
+							drawing = true,
+							icon = { drawing = false },
+							background = { image = { drawing = true } },
+						})
 					end
-				else
-					media_artwork:set({ drawing = false })
+				elseif bundle and bundle ~= "" then
+					-- No album art (e.g. Firefox/web players): fall back to the real
+					-- macOS app icon via sketchybar's native app.<bundle-id> image.
 					last_artwork_hash = ""
+					media_artwork:set({
+						drawing = true,
+						icon = { drawing = false },
+						background = { image = { string = "app." .. bundle, drawing = true } },
+					})
+				else
+					-- Last resort: no art and no bundle id -> SF waveform glyph.
+					last_artwork_hash = ""
+					media_artwork:set({
+						drawing = true,
+						background = { image = { string = "", drawing = false } },
+						icon = { drawing = true },
+					})
 				end
 		else
 			media_icon:set({ drawing = false })

@@ -6,8 +6,12 @@ local settings = require("settings")
 -- the cpu load data, which is fired every 2.0 seconds.
 sbar.exec("killall cpu_load >/dev/null; $CONFIG_DIR/helpers/event_providers/cpu_load/bin/cpu_load cpu_update 10.0")
 
+local THRESHOLD = 50 -- only show the cpu widget when load exceeds this
+
 local cpu = sbar.add("graph", "widgets.cpu", 42, {
-	position = "right",
+	position = "left",
+	drawing = false, -- hidden until load > THRESHOLD
+	updates = true, -- must keep receiving cpu_update while hidden to un-hide itself
 	graph = {
 		color = colors.blue,
 	},
@@ -23,6 +27,10 @@ local cpu = sbar.add("graph", "widgets.cpu", 42, {
 	},
 	icon = {
 		string = icons.cpu,
+		font = {
+			family = settings.sf_font,
+			size = 14.0,
+		},
 	},
 	label = {
 		string = "cpu ??%",
@@ -42,6 +50,13 @@ local cpu = sbar.add("graph", "widgets.cpu", 42, {
 cpu:subscribe("cpu_update", function(env)
 	-- Also available: env.user_load, env.sys_load
 	local load = tonumber(env.total_load)
+
+	-- Only show the widget when load is high; hide it otherwise.
+	if not load or load <= THRESHOLD then
+		cpu:set({ drawing = false })
+		return
+	end
+
 	cpu:push({ load / 100. })
 
 	local color = colors.blue
@@ -56,6 +71,7 @@ cpu:subscribe("cpu_update", function(env)
 	end
 
 	cpu:set({
+		drawing = true,
 		graph = {
 			color = color,
 		},
@@ -78,6 +94,6 @@ sbar.add("bracket", "widgets.cpu.bracket", { cpu.name }, {
 
 -- Background around the cpu item
 sbar.add("item", "widgets.cpu.padding", {
-	position = "right",
+	position = "left",
 	width = settings.group_paddings,
 })

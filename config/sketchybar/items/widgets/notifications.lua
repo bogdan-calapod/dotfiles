@@ -1,34 +1,38 @@
-local icons = require("icons")
 local colors = require("colors")
 local settings = require("settings")
-local app_icons = require("helpers.app_icons")
+local app_icon_map = require("helpers.app_icon_map")
 
--- Create a single widget that displays both total count and app icons
+-- Create a single widget that displays both total count and app icons.
+-- Like the spaces widget, app icons use the sketchybar-app-font (:name:
+-- ligatures) so the icon slot must use that font (Regular only).
 local notifications = sbar.add("item", "widgets.notifications", {
 	position = "right",
+	drawing = false, -- hidden when there are no notifications
+	updates = true, -- keep updating while hidden so it can reveal itself
 	icon = {
 		font = {
-			style = settings.font.style_map["Regular"],
+			family = settings.app_font,
+			style = "Regular",
 			size = 14.0,
 		},
-		string = icons.notifications.none,
-		color = colors.grey,
+		string = "",
+		color = colors.white,
 	},
 	label = {
 		font = {
 			family = settings.font.numbers,
-			size = 12.0,
+			size = 14.0,
 		},
+		padding_left = 15,
 		string = "",
 		color = colors.white,
 	},
 	update_freq = 60, -- Update every 60 seconds (reduced from 30s to save energy)
 })
 
--- Function to get app icon based on app name
+-- Resolve an app name to a sketchybar-app-font ligature (same as spaces widget).
 local function get_app_icon(app_name)
-	-- Try exact match first, then fallback to default
-	return app_icons[app_name] or app_icons["default"] or ""
+	return app_icon_map.get(app_name)
 end
 
 -- Function to update the notification display
@@ -62,45 +66,31 @@ local function update_notifications()
 			end
 		end
 
-		-- Build the display string
-		local icon_string = icons.notifications.none
-		local label_string = ""
-		local icon_color = colors.grey
+		-- No notifications -> hide the widget entirely.
+		if total_count <= 0 then
+			notifications:set({ drawing = false })
+			return
+		end
 
-		if total_count > 0 then
-			icon_color = colors.white
+		-- Build app-font glyph strip for the notifying apps.
+		local glyphs = {}
+		for _, app_data in ipairs(apps_data) do
+			table.insert(glyphs, get_app_icon(app_data.name))
+		end
+		local icon_string = #glyphs > 0 and table.concat(glyphs, " ") or app_icon_map.get("")
 
-			-- Create a string with app icons and total count
-			local app_icons = {}
-			for _, app_data in ipairs(apps_data) do
-				table.insert(app_icons, get_app_icon(app_data.name))
-			end
-
-			-- If we have specific apps, show their icons, otherwise show general badge
-			if #app_icons > 0 then
-				-- Show all app icons
-				icon_string = table.concat(app_icons, " ")
-
-				-- Show total count
-				if total_count > 99 then
-					label_string = "99+"
-				else
-					label_string = tostring(total_count)
-				end
-			else
-				icon_string = icons.notifications.badge
-				if total_count > 99 then
-					label_string = "99+"
-				else
-					label_string = tostring(total_count)
-				end
-			end
+		local label_string
+		if total_count > 99 then
+			label_string = "99+"
+		else
+			label_string = tostring(total_count)
 		end
 
 		notifications:set({
+			drawing = true,
 			icon = {
 				string = icon_string,
-				color = icon_color,
+				color = colors.white,
 			},
 			label = {
 				string = label_string,
@@ -129,4 +119,3 @@ sbar.add("item", "widgets.notifications.padding", {
 	position = "right",
 	width = settings.group_paddings,
 })
-
