@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.bogdan.zoom-forward</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>/Users/bogdan/repos/misc/dotfiles/config/mail/zoom-poll.sh</string>
+  </array>
+
+  <!-- Poll every 3 minutes. The script self-gates to weekdays 11:00-23:00
+       and no-ops instantly outside that window. -->
+  <key>StartInterval</key>
+  <integer>180</integer>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+
+  <key>StandardOutPath</key>
+  <string>/tmp/zoom-forward.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/zoom-forward.err</string>
+</dict>
+</plist>
