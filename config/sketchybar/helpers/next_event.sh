@@ -1,11 +1,36 @@
 #!/bin/bash
 
+# Output modes:
+#   (default)  -> "PREFIX TITLE (TIME)" single formatted string (legacy)
+#   --parts    -> "PREFIX|TIME|TITLE"     machine-parseable, un-truncated title
+#
+# PREFIX is "current" for an ongoing event, "next" for a later event today,
+# "tomorrow" for an event tomorrow, or "" when there is no event.
+PARTS_MODE=false
+[[ "$1" == "--parts" ]] && PARTS_MODE=true
+
+# Clean an event title for parts output: strip ANSI escapes, control chars, and
+# any leading symbol/emoji/whitespace prefix (e.g. icalbuddy's "🗓️ ") so the
+# title starts with real text.
+clean_title() {
+  printf '%s' "$1" | python3 -c '
+import sys, re, unicodedata
+s = sys.stdin.read()
+s = re.sub(r"\x1b\[[0-9;]*m", "", s)               # ANSI color codes
+s = "".join(c for c in s if unicodedata.category(c)[0] != "C")  # control chars
+# Drop a leading run of symbols/punctuation/emoji + spaces.
+s = re.sub(r"^[\s\W\uFE0F]+", "", s)
+print(s.strip())
+'
+}
+
 # Get next event from icalbuddy with proper error handling
 get_next_event() {
   # Get current time in minutes since midnight for comparison
   local current_hour=$(date +%H)
   local current_minute=$(date +%M)
-  local current_minutes=$(($current_hour * 60 + $current_minute))
+  # Force base-10 so leading-zero values (e.g. "08") aren't parsed as octal.
+  local current_minutes=$((10#$current_hour * 60 + 10#$current_minute))
   
   # Try to get events for today first
   local events_today=$(icalbuddy -ea -nc -n -f -tf "%H:%M" eventsToday 2>/dev/null)
@@ -28,14 +53,16 @@ get_next_event() {
           local start_time=$(echo "$time_match" | cut -d' ' -f1)
           local end_time=$(echo "$time_match" | cut -d' ' -f3)
           
-          # Convert times to minutes for comparison
+          # Convert times to minutes for comparison.
+          # Force base-10 (10#) so leading-zero hours/minutes like "08"/"09"
+          # are not misread as invalid octal.
           local start_hour=${start_time%:*}
           local start_minute=${start_time#*:}
-          local start_minutes=$(($start_hour * 60 + $start_minute))
+          local start_minutes=$((10#$start_hour * 60 + 10#$start_minute))
           
           local end_hour=${end_time%:*}
           local end_minute=${end_time#*:}
-          local end_minutes=$(($end_hour * 60 + $end_minute))
+          local end_minutes=$((10#$end_hour * 60 + 10#$end_minute))
           
           # Check if this event is currently happening
           if [[ $start_minutes -le $current_minutes && $current_minutes -lt $end_minutes ]]; then
@@ -57,6 +84,13 @@ get_next_event() {
     
     # Format the result if we found an event
     if [[ -n "$best_event" && -n "$best_time" ]]; then
+      if [[ $PARTS_MODE == true ]]; then
+        local kind="next"
+        [[ $is_current == true ]] && kind="current"
+        printf '%s|%s|%s\n' "$kind" "$best_time" "$(clean_title "$best_event")"
+        return
+      fi
+
       local prefix=""
       if [[ $is_current == true ]]; then
         prefix="🔴 "  # Red circle for current event
@@ -95,6 +129,11 @@ get_next_event() {
     done <<< "$events_tomorrow"
     
     if [[ -n "$event_title" && -n "$event_time" ]]; then
+      if [[ $PARTS_MODE == true ]]; then
+        printf 'tomorrow|%s|%s\n' "$event_time" "$(clean_title "$event_title")"
+        return
+      fi
+
       local result="→ $event_title ($event_time)"
       
       if [[ ${#result} -gt 40 ]]; then
@@ -109,7 +148,11 @@ get_next_event() {
   fi
 
   # No events found
-  echo ""
+  if [[ $PARTS_MODE == true ]]; then
+    printf '||\n'
+  else
+    echo ""
+  fi
 }
 
 # Execute and return result

@@ -185,3 +185,6 @@ volume_icon:subscribe("mouse.scrolled", volume_scroll)
 volume_percent:subscribe("mouse.clicked", volume_toggle_details)
 volume_percent:subscribe("mouse.exited.global", volume_collapse_details)
 volume_percent:subscribe("mouse.scrolled", volume_scroll)
+
+-- Hidden on compact (low-res) displays.
+require("helpers.compact_hide").register("widgets.volume1", "widgets.volume2", "widgets.volume.bracket", "widgets.volume.padding")

@@ -2,13 +2,16 @@
 
 # Emit battery info for connected Bluetooth accessories.
 #
-# macOS exposes the required data across two commands that share no direct key:
+# macOS exposes the required data across two commands:
 #   - system_profiler SPBluetoothDataType : device name + minor type, but NO battery
-#   - pmset -g accps                      : battery % + charge state, but only a numeric id
+#   - pmset -g accps                      : battery % + charge state, and often the
+#                                           device NAME (some devices report blank)
 #
-# Both list the SAME set of connected accessories, so we correlate them by
-# position (order). This is exact for a single accessory and best-effort for
-# multiple (macOS provides no shared key to disambiguate further).
+# We correlate them by NAME when pmset provides one (reliable, order-independent),
+# and fall back to positional pairing only for entries pmset leaves unnamed.
+# Positional pairing was previously used for everything, which mismatched
+# devices (e.g. mouse/headset swapped) whenever the two lists were ordered
+# differently.
 #
 # Output: one device per line, fields ':'-separated, lines ';'-joined:
 #   TYPE:LEVEL:CHARGING
@@ -39,8 +42,13 @@ def minor_to_type(minor: str) -> str:
     return "generic"
 
 
+def norm(s: str) -> str:
+    # Normalize a device name for matching: drop non-alphanumerics, lowercase.
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
 def connected_devices():
-    """Ordered list of (type,) for connected accessories from system_profiler."""
+    """Ordered list of {name, type} for connected accessories (system_profiler)."""
     try:
         raw = subprocess.run(
             ["system_profiler", "-json", "SPBluetoothDataType"],
@@ -70,14 +78,14 @@ def connected_devices():
     for entry in devices:
         if not isinstance(entry, dict):
             continue
-        for _name, info in entry.items():
+        for name, info in entry.items():
             minor = info.get("device_minorType", "") if isinstance(info, dict) else ""
-            out.append(minor_to_type(minor))
+            out.append({"name": name, "type": minor_to_type(minor)})
     return out
 
 
 def accessory_batteries():
-    """Ordered list of (level:int, charging:bool) for non-internal accessories."""
+    """Ordered list of {name, level, charging} for non-internal accessories (pmset)."""
     try:
         raw = subprocess.run(
             ["pmset", "-g", "accps"], capture_output=True, text=True, timeout=10,
@@ -94,19 +102,51 @@ def accessory_batteries():
             continue
         level = min(int(m.group(1)), 100)
         charging = "discharging" not in line.lower()
-        out.append((level, charging))
+        # pmset accps lines look like: " -DeviceName (id=NNN)\t50%; ..."
+        # Extract the name between the leading "-" and " (id=".
+        name = ""
+        nm = re.search(r"-(.*?)\s*\(id=", line)
+        if nm:
+            name = nm.group(1).strip()
+        out.append({"name": name, "level": level, "charging": charging})
     return out
 
 
-types = connected_devices()
+devices = connected_devices()
 batts = accessory_batteries()
 
-# Pair by index; only emit as many as both lists agree on.
+# 1) Match by normalized name where pmset provided one.
+used_batt = [False] * len(batts)
+results = [None] * len(devices)  # aligned to `devices`
+
+for di, dev in enumerate(devices):
+    dn = norm(dev["name"])
+    if not dn:
+        continue
+    for bi, b in enumerate(batts):
+        if used_batt[bi]:
+            continue
+        bn = norm(b["name"])
+        if bn and (bn == dn or bn in dn or dn in bn):
+            results[di] = b
+            used_batt[bi] = True
+            break
+
+# 2) Positional fallback for any device still unmatched, using leftover
+#    (unnamed / unmatched) battery entries in order.
+leftover = [b for bi, b in enumerate(batts) if not used_batt[bi]]
+li = 0
+for di, dev in enumerate(devices):
+    if results[di] is None and li < len(leftover):
+        results[di] = leftover[li]
+        li += 1
+
 lines = []
-for i in range(min(len(types), len(batts))):
-    dtype = types[i]
-    level, charging = batts[i]
-    lines.append(f"{dtype}:{level}:{1 if charging else 0}")
+for di, dev in enumerate(devices):
+    b = results[di]
+    if b is None:
+        continue
+    lines.append(f"{dev['type']}:{b['level']}:{1 if b['charging'] else 0}")
 
 print(";".join(lines))
 PY

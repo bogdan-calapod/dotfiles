@@ -81,3 +81,6 @@ sbar.add("item", "widgets.weather.padding", {
 	position = "right",
 	width = settings.group_paddings,
 })
+
+-- Hidden on compact (low-res) and portrait displays.
+require("helpers.compact_hide").register("widgets.bluetooth_battery", "widgets.weather", "widgets.weather.padding")

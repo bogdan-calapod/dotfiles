@@ -102,7 +102,7 @@ bindkey '^[[B' down-line-or-search
 
 # Plugins (sourced from ~/.config/zsh/plugins, which symlinks here)
 ZSH_PLUGINS="$HOME/.config/zsh/plugins"
-source "$ZSH_PLUGINS/zsh-autosuggestions/zsh-autosuggestions.zsh"
+# source "$ZSH_PLUGINS/zsh-autosuggestions/zsh-autosuggestions.zsh"
 # syntax-highlighting must be sourced LAST among shell plugins
 source "$ZSH_PLUGINS/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 
@@ -147,7 +147,7 @@ alias ls="eza --git --icons -l"
 export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib:$DYLD_FALLBACK_LIBRARY_PATH
 
 
-eval "$(atuin init zsh --disable-up-arrow)"
+# eval "$(atuin init zsh --disable-up-arrow)"
 
 # Add tmux pane rename
 ssh() {

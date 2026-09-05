@@ -8,6 +8,8 @@ after-login-command = []
 
 after-startup-command = [
   'exec-and-forget sh ~/.config/sketchybar/helpers/media-control.sh',
+  # Stack Mail + Outlook + Calendar on WS 4 if they're already open at startup.
+  'layout --workspace 4 --root h_accordion',
 ]
 
 
@@ -115,6 +117,9 @@ outer.right = 2
 # end tell'
 # '''
 
+# Quake dropdown terminal (kitty panel overlay)
+alt-backtick = 'exec-and-forget /Users/bogdan/.config/kitty/quake.sh'
+
 # See: https://nikitabobko.github.io/AeroSpace/commands#layout
 cmd-shift-slash = 'layout floating tiling horizontal vertical accordion'
 
@@ -194,6 +199,10 @@ f = [
   'layout floating tiling',
   'mode main',
 ] # Toggle between floating and tiling layout
+m = [
+  'layout --workspace 4 --root h_accordion',
+  'mode main',
+] # Re-stack Mail + Outlook + Calendar on WS 4
 backspace = ['close-all-windows-but-current', 'mode main']
 
 # sticky is not yet supported https://github.com/nikitabobko/AeroSpace/issues/2
@@ -255,24 +264,27 @@ run = 'move-node-to-workspace 3'
 
 [[on-window-detected]]
 if.app-id = 'com.anthropic.claudefordesktop'
-run = 'move-node-to-workspace 3'
+run = 'move-node-to-workspace 6'
 
 # Communication apps
 [[on-window-detected]]
 if.app-id = 'net.whatsapp.WhatsApp'
-run = 'move-node-to-workspace 4'
+run = 'move-node-to-workspace 3'
 
+# Mail + Outlook + Calendar auto-stack as a horizontal accordion on WS 4.
+# 'layout --workspace 4 --root h_accordion' deterministically sets the WS 4 root
+# container to a horizontal stack (requires AeroSpace >= 0.21).
 [[on-window-detected]]
 if.app-id = 'com.microsoft.Outlook'
-run = 'move-node-to-workspace 4'
+run = ['move-node-to-workspace 4', 'layout --workspace 4 --root h_accordion']
 
 [[on-window-detected]]
 if.app-id = 'com.apple.mail'
-run = 'move-node-to-workspace 4'
+run = ['move-node-to-workspace 4', 'layout --workspace 4 --root h_accordion']
 
 [[on-window-detected]]
 if.app-id = 'com.apple.iCal'
-run = 'move-node-to-workspace 4'
+run = ['move-node-to-workspace 4', 'layout --workspace 4 --root h_accordion']
 
 # Misc work apps
 [[on-window-detected]]

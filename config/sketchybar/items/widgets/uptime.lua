@@ -3,7 +3,7 @@ local colors = require("colors")
 local settings = require("settings")
 
 local uptime = sbar.add("item", "widgets.uptime", {
-	position = "left",
+	position = "right",
 	icon = {
 		font = {
 			family = settings.sf_font,
@@ -25,17 +25,17 @@ uptime:subscribe({ "routine", "forced", "system_woke" }, function()
 		-- Parse boot time from sysctl output
 		-- Format: { sec = 1234567890, usec = 123456 } ...
 		local boot_seconds = result:match("sec = (%d+)")
-		
+
 		if boot_seconds then
 			local boot_time = tonumber(boot_seconds)
 			local current_time = os.time()
 			local uptime_seconds = current_time - boot_time
-			
+
 			-- Convert to days, hours, minutes
 			local days = math.floor(uptime_seconds / 86400)
 			local hours = math.floor((uptime_seconds % 86400) / 3600)
 			local minutes = math.floor((uptime_seconds % 3600) / 60)
-			
+
 			-- Format display - compact, showing only largest unit
 			local label = ""
 			if days > 0 then
@@ -45,13 +45,13 @@ uptime:subscribe({ "routine", "forced", "system_woke" }, function()
 			else
 				label = minutes .. "m"
 			end
-			
+
 			-- Determine color - orange if over 6 days, otherwise use default
 			local color = colors.white
 			if days > 6 then
 				color = colors.orange
 			end
-			
+
 			uptime:set({
 				icon = {
 					string = icons.uptime,
@@ -80,3 +80,4 @@ sbar.add("item", "widgets.uptime.padding", {
 	position = "left",
 	width = settings.group_paddings,
 })
+

@@ -121,4 +121,7 @@ sbar.add("item", "widgets.openrouter.padding", {
 	width = settings.group_paddings,
 })
 
+-- Hidden on compact (low-res) displays.
+require("helpers.compact_hide").register("widgets.openrouter", "widgets.openrouter.padding")
+
 return openrouter

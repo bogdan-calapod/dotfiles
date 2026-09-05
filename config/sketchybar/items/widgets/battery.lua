@@ -121,3 +121,6 @@ sbar.add("item", "widgets.battery.padding", {
 	position = "right",
 	width = settings.group_paddings,
 })
+
+-- Hidden on compact (low-res) and portrait displays.
+require("helpers.compact_hide").register("widgets.battery", "widgets.battery.bracket", "widgets.battery.padding")

@@ -158,6 +158,25 @@ function get_spaces_display_filter(classes)
 	return table.concat(allowed, ",")
 end
 
+-- Returns a comma-separated display index string of the FULL monitors only
+-- (large landscape displays). Compact (low-res) AND portrait displays are both
+-- excluded, so widgets registered as "hide on compact" also stay hidden on
+-- portrait screens. Returns "" when there are no full displays (callers should
+-- treat "" as "draw nowhere").
+function get_noncompact_display_filter(classes)
+	classes = classes or classify_displays(read_displays())
+
+	local allowed = {}
+	for _, idx in ipairs(classes.full) do
+		table.insert(allowed, idx)
+	end
+
+	table.sort(allowed, function(a, b)
+		return tonumber(a) < tonumber(b)
+	end)
+	return table.concat(allowed, ",")
+end
+
 function is_workspace_selected(workspace)
     local available_monitors = get_monitors()
     -- print("Checking: " .. workspace .. " Available monitors: " .. dump(available_monitors))

@@ -2,6 +2,11 @@ local colors = require("colors")
 local settings = require("settings")
 local app_icon_map = require("helpers.app_icon_map")
 
+-- Apps whose notifications should be ignored by this widget (case-insensitive).
+local IGNORED_APPS = {
+	discord = true,
+}
+
 -- Create a single widget that displays both total count and app icons.
 -- Like the spaces widget, app icons use the sketchybar-app-font (:name:
 -- ligatures) so the icon slot must use that font (Regular only).
@@ -48,10 +53,9 @@ local function update_notifications()
 				table.insert(parts, part)
 			end
 
-			total_count = tonumber(parts[1]) or 0
-
 			if parts[2] then
-				-- Parse app data
+				-- Parse app data, skipping ignored apps and summing the total
+				-- from the kept apps only.
 				for app_info in string.gmatch(parts[2], "[^,]+") do
 					local app_parts = {}
 					for part in string.gmatch(app_info, "[^:]+") do
@@ -60,13 +64,16 @@ local function update_notifications()
 					if #app_parts == 2 then
 						local app_name = app_parts[1]
 						local app_count = tonumber(app_parts[2]) or 0
-						table.insert(apps_data, { name = app_name, count = app_count })
+						if not IGNORED_APPS[app_name:lower()] then
+							total_count = total_count + app_count
+							table.insert(apps_data, { name = app_name, count = app_count })
+						end
 					end
 				end
 			end
 		end
 
-		-- No notifications -> hide the widget entirely.
+		-- No (non-ignored) notifications -> hide the widget entirely.
 		if total_count <= 0 then
 			notifications:set({ drawing = false })
 			return
@@ -116,6 +123,6 @@ sbar.add("bracket", "widgets.notifications.bracket", { notifications.name }, {
 
 -- Add padding
 sbar.add("item", "widgets.notifications.padding", {
-	position = "right",
+	position = "left",
 	width = settings.group_paddings,
 })

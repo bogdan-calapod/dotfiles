@@ -118,3 +118,6 @@ sbar.add("item", "widgets.cpu_offender.padding", {
     position = "left",
     width = settings.group_paddings,
 })
+
+-- Hidden on compact (low-res) displays.
+require("helpers.compact_hide").register("widgets.cpu_offender", "widgets.cpu_offender.bracket", "widgets.cpu_offender.padding")

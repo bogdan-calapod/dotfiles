@@ -1,8 +1,8 @@
 name: 🎓 AppGram
-root: ~/repos/misc/tests-app/
+root: ~/repos/misc/appgram/
 
 windows:
-  - 📝 Editor:
+  - 📱 App:
       layout: main-vertical
       panes:
         - editor: nvim
@@ -10,3 +10,13 @@ windows:
         - opencode
         - gh dash --config .gh-dash.yml
       focused_pane: editor
+  - 📋 Validator:
+      layout: cbdd,431x125,0,0{143x125,0,0,0,287x125,144,0[287x41,144,0{143x41,144,0,1,143x41,288,0,2},287x41,144,42,3,287x41,144,84{143x41,144,84,4,143x41,288,84,5}]}
+      root: ~/repos/misc/appgram/validator/
+      panes:
+        - editor: nvim
+        - '# npm run dev:server'
+        - '# npm run dev:web'
+        - opencode
+        - sqlit connect sqlite --file-path "./data/db.sqlite"
+        - gh dash --config .gh-dash.yml

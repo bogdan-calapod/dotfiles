@@ -244,6 +244,15 @@ local function update_media()
 
 			local has_media = title and title ~= ""
 
+			-- When no artist is provided (e.g. web players in Firefox), fall back
+			-- to a readable app name derived from the bundle identifier, e.g.
+			-- "org.mozilla.firefox" -> "Firefox".
+			local artist_display = artist
+			if (not artist_display or artist_display == "") and bundle and bundle ~= "" then
+				local seg = bundle:match("([^.]+)$") or bundle
+				artist_display = seg:sub(1, 1):upper() .. seg:sub(2)
+			end
+
 			if has_media then
 				-- Keep the anchor item drawing (for popup/clicks) but no icon glyph.
 				media_icon:set({
@@ -254,8 +263,8 @@ local function update_media()
 					label = { string = title, width = "dynamic" },
 				})
 				media_artist:set({
-					drawing = (artist and artist ~= ""),
-					label = { string = artist or "", width = "dynamic" },
+					drawing = (artist_display ~= nil and artist_display ~= ""),
+					label = { string = artist_display or "", width = "dynamic" },
 				})
 
 				-- Store state for lightweight progress updates
@@ -332,17 +341,9 @@ local function update_media()
 							background = { image = { drawing = true } },
 						})
 					end
-				elseif bundle and bundle ~= "" then
-					-- No album art (e.g. Firefox/web players): fall back to the real
-					-- macOS app icon via sketchybar's native app.<bundle-id> image.
-					last_artwork_hash = ""
-					media_artwork:set({
-						drawing = true,
-						icon = { drawing = false },
-						background = { image = { string = "app." .. bundle, drawing = true } },
-					})
 				else
-					-- Last resort: no art and no bundle id -> SF waveform glyph.
+					-- No album art (e.g. Firefox/web players) -> generic SF
+					-- waveform glyph instead of a per-app icon.
 					last_artwork_hash = ""
 					media_artwork:set({
 						drawing = true,
