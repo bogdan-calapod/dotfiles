@@ -102,3 +102,15 @@ sbar.add("item", "widgets.bt_battery.padding", {
 	position = "right",
 	width = settings.group_paddings,
 })
+
+-- Hidden on compact (low-res) and portrait displays. Register the real item
+-- names (slots + anchor + padding); previously weather.lua tried to register a
+-- non-existent "widgets.bluetooth_battery", which spammed "Item not found" on
+-- every compact_hide apply() pass.
+do
+	local hide_names = { "widgets.bt_battery.anchor", "widgets.bt_battery.padding" }
+	for i = 1, MAX_SLOTS do
+		hide_names[#hide_names + 1] = "widgets.bt_battery." .. i
+	end
+	require("helpers.compact_hide").register(table.unpack(hide_names))
+end

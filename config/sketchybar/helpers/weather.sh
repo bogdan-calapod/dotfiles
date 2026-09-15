@@ -46,7 +46,8 @@ case "$COND" in
   *overcast*|*cloudy*)               KEY="cloudy" ;;
   *partly*|*partial*)                KEY="partly_cloudy" ;;
   *clear*|*sunny*|*fair*)
-    HOUR=$(date +%H)
+    # Force base-10 so leading-zero hours (e.g. "08", "09") aren't parsed as octal.
+    HOUR=$((10#$(date +%H)))
     if [[ "$HOUR" -ge 19 || "$HOUR" -lt 6 ]]; then
       KEY="night"
     else

@@ -3,10 +3,14 @@ local icons = require("icons")
 
 -- Dynamic configuration based on monitor setup and display type
 local function get_monitor_info()
-	-- Get all monitors with their IDs and names
+	-- Get all monitors with their IDs and names. Guard against aerospace not
+	-- being up yet (io.popen can fail to spawn / return nil), which would
+	-- otherwise error on the :read below.
 	local handle = io.popen("aerospace list-monitors 2>/dev/null")
-	local monitors_str = handle:read("*a")
-	handle:close()
+	local monitors_str = handle and handle:read("*a") or ""
+	if handle then
+		handle:close()
+	end
 
 	local monitors = {}
 	local built_in_id = nil

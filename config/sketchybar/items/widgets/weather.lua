@@ -83,4 +83,4 @@ sbar.add("item", "widgets.weather.padding", {
 })
 
 -- Hidden on compact (low-res) and portrait displays.
-require("helpers.compact_hide").register("widgets.bluetooth_battery", "widgets.weather", "widgets.weather.padding")
+require("helpers.compact_hide").register("widgets.weather", "widgets.weather.padding")

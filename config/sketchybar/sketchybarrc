@@ -3,6 +3,11 @@
 -- Determine the configuration directory
 local config_dir = os.getenv("HOME") .. "/.config/sketchybar"
 
+-- Cap the launchd log files on startup so a chatty error loop can't balloon
+-- them to hundreds of MB (the Homebrew plist redirects stdout/stderr here with
+-- no rotation). Runs once per launch/reload; keeps the last 2 MiB for debugging.
+os.execute(config_dir .. "/helpers/cap_logs.sh >/dev/null 2>&1 &")
+
 -- Prepend the configuration directory to the module search paths
 package.path = config_dir .. "/?.lua;" .. config_dir .. "/?/init.lua;" .. package.path
 package.cpath = config_dir .. "/?.so;" .. package.cpath

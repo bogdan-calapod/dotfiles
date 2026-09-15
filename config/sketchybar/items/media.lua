@@ -118,7 +118,7 @@ local media_icon = sbar.add("item", "media.icon", {
 	},
 	drawing = false,
 	updates = true,
-	update_freq = 10,  -- Reduced from 3s to save energy
+	update_freq = 15,  -- Reduced from 3s -> 10s -> 15s to save energy (album-art decode each tick)
 	popup = {
 		align = "center",
 		horizontal = true,

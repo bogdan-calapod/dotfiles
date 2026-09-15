@@ -32,8 +32,12 @@ local volume_icon = sbar.add("item", "widgets.volume2", {
 			size = 14.0,
 		},
 	},
+	-- NOTE: this label carries no string; it exists purely as a fixed-width
+	-- spacer so the icon (icon.width = 0 above) has room to render. Do not set
+	-- drawing=false here — that collapses the width and the volume icon
+	-- disappears. (The old `display = false` was an ignored no-op that happened
+	-- to preserve this width.)
 	label = {
-		display = false,
 		width = 25,
 		align = "left",
 		font = {
@@ -139,35 +143,52 @@ local function volume_toggle_details(env)
 				drawing = true,
 			},
 		})
-		sbar.exec("SwitchAudioSource -t output -c", function(result)
-			current_audio_device = result:sub(1, -2)
-			sbar.exec("SwitchAudioSource -a -t output", function(available)
-				current = current_audio_device
-				local color = colors.grey
-				local counter = 0
+		-- The device switcher popup depends on SwitchAudioSource (brew install
+		-- switchaudio-osx). If it's missing, show a hint instead of an empty
+		-- popup with no explanation.
+		sbar.exec("command -v SwitchAudioSource >/dev/null 2>&1 && echo yes || echo no", function(has_sas)
+			if (has_sas or ""):gsub("%s+", "") ~= "yes" then
+				sbar.add("item", "volume.device.0", {
+					position = "popup." .. volume_bracket.name,
+					width = popup_width,
+					align = "center",
+					label = {
+						string = "install switchaudio-osx",
+						color = colors.grey,
+					},
+				})
+				return
+			end
 
-				for device in string.gmatch(available, "[^\r\n]+") do
-					local color = colors.grey
-					if current == device then
-						color = colors.white
+			sbar.exec("SwitchAudioSource -t output -c", function(result)
+				current_audio_device = result:sub(1, -2)
+				sbar.exec("SwitchAudioSource -a -t output", function(available)
+					local current = current_audio_device
+					local counter = 0
+
+					for device in string.gmatch(available, "[^\r\n]+") do
+						local color = colors.grey
+						if current == device then
+							color = colors.white
+						end
+						sbar.add("item", "volume.device." .. counter, {
+							position = "popup." .. volume_bracket.name,
+							width = popup_width,
+							align = "center",
+							label = {
+								string = device,
+								color = color,
+							},
+							click_script = 'SwitchAudioSource -s "'
+								.. device
+								.. '" && sketchybar --set /volume.device\\.*/ label.color='
+								.. colors.grey
+								.. " --set $NAME label.color="
+								.. colors.white,
+						})
+						counter = counter + 1
 					end
-					sbar.add("item", "volume.device." .. counter, {
-						position = "popup." .. volume_bracket.name,
-						width = popup_width,
-						align = "center",
-						label = {
-							string = device,
-							color = color,
-						},
-						click_script = 'SwitchAudioSource -s "'
-							.. device
-							.. '" && sketchybar --set /volume.device\\.*/ label.color='
-							.. colors.grey
-							.. " --set $NAME label.color="
-							.. colors.white,
-					})
-					counter = counter + 1
-				end
+				end)
 			end)
 		end)
 	else

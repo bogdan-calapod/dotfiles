@@ -36,44 +36,37 @@ function parse_string_to_table(s)
     return result
 end
 
-function get_workspaces()
-    local file = io.popen("aerospace list-workspaces --all")
+-- Run a command and return its stdout, or "" if the process can't be spawned
+-- or returns nothing. Guards against aerospace not being up yet (e.g. during a
+-- restart / on wake), which previously let a nil result reach the parsers.
+function popen_read(cmd)
+    local file = io.popen(cmd)
+    if not file then
+        return ""
+    end
     local result = file:read("*a")
     file:close()
+    return result or ""
+end
 
-    return parse_string_to_table(result)
+function get_workspaces()
+    return parse_string_to_table(popen_read("aerospace list-workspaces --all"))
 end
 
 function get_current_workspace()
-    local file = io.popen("aerospace list-workspaces --focused")
-    local result = file:read("*a")
-    file:close()
-
-    return parse_string_to_table(result)[1]
+    return parse_string_to_table(popen_read("aerospace list-workspaces --focused"))[1]
 end
 
 function get_monitors()
-    local file = io.popen("aerospace list-monitors | awk '{print $1}'")
-    local result = file:read("*a")
-    file:close()
-
-    return parse_string_to_table(result)
+    return parse_string_to_table(popen_read("aerospace list-monitors | awk '{print $1}'"))
 end
 
 function get_workspaces_on_monitor(monitor)
-    local file = io.popen("aerospace list-workspaces --monitor " .. monitor)
-    local result = file:read("*a")
-    file:close()
-
-    return parse_string_to_table(result, "\n")
+    return parse_string_to_table(popen_read("aerospace list-workspaces --monitor " .. monitor), "\n")
 end
 
 function get_visible_workspace_on_monitor(monitor)
-    local file = io.popen("aerospace list-workspaces --monitor " .. monitor .. " --visible")
-    local result = file:read("*a")
-    file:close()
-
-    return parse_string_to_table(result)[1]
+    return parse_string_to_table(popen_read("aerospace list-workspaces --monitor " .. monitor .. " --visible"))[1]
 end
 
 -- Reads display geometry from sketchybar itself.
