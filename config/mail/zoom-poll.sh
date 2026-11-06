@@ -1,8 +1,8 @@
 #!/bin/sh
 # zoom-poll.sh
 # ------------------------------------------------------------------
-# LaunchAgent entry point. Runs the Apple Mail poll that redirects Zoom
-# summary emails to the Cloudflare Worker.
+# LaunchAgent entry point. Runs the Apple Mail poll that processes Zoom
+# summary emails into Nextcloud tasks (via zoomnotesreader).
 #
 # Time gate (cheap, before touching Mail): no-op unless it's a weekday
 # (Mon-Fri) AND the local hour is in [11:00, 23:00). Outside that window we
@@ -10,7 +10,7 @@
 # ------------------------------------------------------------------
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-APPLESCRIPT="$SCRIPT_DIR/ForwardZoomPoll.applescript"
+APPLESCRIPT="$SCRIPT_DIR/ZoomNotesPoll.applescript"
 
 # %u: day of week, 1=Monday .. 7=Sunday. %H: hour 00-23.
 dow=$(date +%u)
