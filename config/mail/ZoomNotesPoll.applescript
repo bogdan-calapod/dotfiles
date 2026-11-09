@@ -6,8 +6,12 @@
 --   2. run zoomnotesreader's bin/process-email on it, which extracts your
 --      action items, drops duplicates of your open tasks via Claude, and
 --      writes the new ones to Nextcloud
---   3. on success: mark read and move to "📋 Zoom Notes" (= done)
+--   3. on success: mark read and move to "📋 Zoom Notes"
 --      on failure: leave it in the Inbox so the next poll retries it
+--
+-- The move is just tidying up. What prevents reprocessing is process-email's
+-- done list (by Message-ID), because Apple Mail's moves don't always reach the
+-- Exchange server and filed emails can come back.
 --
 -- One at a time matters: each email is checked against the tasks the
 -- previous one just created, so back-to-back meetings don't duplicate.
@@ -24,10 +28,17 @@ property targetAccount : "PDQ"
 property targetMailbox : "📋 Zoom Notes"
 property ntfyTopic : "https://ntfy.sh/bogdan-email-notifs"
 property failMarker : "~/Library/Caches/zoomnotesreader.lastfail"
+property maxAgeDays : 7
+
+-- Only look at recent summaries. Apple Mail's moves don't always reach the
+-- Exchange server, so old, already-filed emails can reappear in the Inbox.
+-- process-email also keeps a done list and skips anything old; this filter
+-- just avoids opening those emails at all.
+set cutoff to (current date) - (maxAgeDays * days)
 
 tell application "Mail"
 	set sourceBox to mailbox "Inbox" of account targetAccount
-	set queue to (messages of sourceBox whose sender contains zoomSender and subject starts with subjectPrefix)
+	set queue to (messages of sourceBox whose sender contains zoomSender and subject starts with subjectPrefix and date received > cutoff)
 end tell
 
 -- Mail lists newest first; process oldest first.
