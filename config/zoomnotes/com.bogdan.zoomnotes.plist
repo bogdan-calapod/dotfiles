@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.bogdan.zoomnotes</string>
+
+  <!-- zoomnotesreader: turn finished Zoom meetings into Nextcloud tasks.
+       bin/poll self-gates to weekdays 11:00-23:00 and logs to
+       ~/Library/Logs/zoomnotesreader.log. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>/Users/bogdan/repos/misc/zoomnotesreader/bin/poll</string>
+  </array>
+
+  <key>StartInterval</key>
+  <integer>900</integer>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>/tmp/zoomnotes.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/zoomnotes.err</string>
+</dict>
+</plist>
