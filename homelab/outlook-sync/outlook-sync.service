@@ -1,0 +1,13 @@
+[Unit]
+Description=Sync work Outlook calendar to Nextcloud (via Claude Code + M365 connector)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=outlook
+Group=outlook
+EnvironmentFile=/etc/outlook-sync.env
+ExecStart=/usr/bin/python3 /opt/outlook-sync/outlook_sync.py
+TimeoutStartSec=15min
+Nice=10

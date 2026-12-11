@@ -126,6 +126,9 @@ alias python=python3
 alias ytui="$HOME/.local/bin/ytui_music-linux-amd64"
 alias ovftool='/usr/bin/vmware-ovftool/ovftool'
 which apt-get &>/dev/null && { alias bat='batcat' }
+# Second Claude Code profile logged in with the claude.ai subscription (for its
+# connectors, e.g. Microsoft 365). Plain `claude` keeps using the API key.
+alias claude-ai='env -u ANTHROPIC_API_KEY CLAUDE_CONFIG_DIR=$HOME/.claude-ai claude'
 
 alias ga='git add'
 alias gac='ga .; gc'

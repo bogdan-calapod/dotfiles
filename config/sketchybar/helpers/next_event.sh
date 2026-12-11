@@ -9,6 +9,10 @@
 PARTS_MODE=false
 [[ "$1" == "--parts" ]] && PARTS_MODE=true
 
+# The "PDQ" calendar mirrors the work (Outlook) events; calendar.lua reads those
+# straight from the outlook_events cache (with join links), so skip the mirror.
+EXCLUDED_CALENDARS="PDQ"
+
 # Clean an event title for parts output: strip ANSI escapes, control chars, and
 # any leading symbol/emoji/whitespace prefix (e.g. icalbuddy's "🗓️ ") so the
 # title starts with real text.
@@ -33,7 +37,7 @@ get_next_event() {
   local current_minutes=$((10#$current_hour * 60 + 10#$current_minute))
   
   # Try to get events for today first
-  local events_today=$(icalbuddy -ea -nc -n -f -tf "%H:%M" eventsToday 2>/dev/null)
+  local events_today=$(icalbuddy -ec "$EXCLUDED_CALENDARS" -ea -nc -n -f -tf "%H:%M" eventsToday 2>/dev/null)
 
   if [[ -n "$events_today" ]]; then
     local event_title=""
@@ -111,7 +115,7 @@ get_next_event() {
   fi
 
   # If no events today, try tomorrow
-  local events_tomorrow=$(icalbuddy -nc -f -tf "%H:%M" eventsFrom:tomorrow to:tomorrow 2>/dev/null)
+  local events_tomorrow=$(icalbuddy -ec "$EXCLUDED_CALENDARS" -nc -f -tf "%H:%M" eventsFrom:tomorrow to:tomorrow 2>/dev/null)
   if [[ -n "$events_tomorrow" ]]; then
     local event_title=""
     local event_time=""

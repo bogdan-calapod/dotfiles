@@ -1,0 +1,13 @@
+[Unit]
+Description=Sync the next 14 days of the work Outlook calendar to Nextcloud
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=outlook
+Group=outlook
+EnvironmentFile=/etc/outlook-sync.env
+ExecStart=/usr/bin/python3 /opt/outlook-sync/outlook_sync.py --days 14 --cleanup-days 30
+TimeoutStartSec=30min
+Nice=10
